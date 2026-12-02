@@ -27,6 +27,22 @@ const int  CONFIRM_READS  = 2;      // consecutive over-threshold reads required
 const unsigned long SETTLE_MS = 1200; // after arming, just track the resting value (button-press shake)
 const float DRIFT_RATE = 0.03f;     // how fast the baseline follows slow drift (0..1 per read)
 
+// Buzzer (passive buzzer / piezo on a PWM-capable pin) -- CHANGE to the pin you wired.
+const int BUZZER_PIN     = 21;
+const int BUZZER_CHANNEL = 0;
+const int BUZZER_VOLUME  = 400;  // PWM duty out of 1023: 512 is the loudest; lower = quieter
+
+// Soft rising chime (a gentle major arpeggio), non-blocking.
+struct Note { int freq; int ms; };
+const Note CHIME[] = {
+  {784, 160}, {1047, 160}, {1319, 160}, {1568, 520},   // G5 C6 E6 G6
+};
+const int CHIME_LEN = sizeof(CHIME) / sizeof(CHIME[0]);
+const int NOTE_GAP_MS = 35;      // tiny silence between notes keeps it clean
+int chimeIndex = -1;             // -1 = not playing
+unsigned long chimeNoteAt = 0;
+bool chimeInGap = false;
+
 Adafruit_NeoPixel strip(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
 HX711 scale;
 
@@ -35,6 +51,40 @@ bool coinDetected = false;
 bool armed = false;
 unsigned long armedAt = 0;
 int hits = 0;
+
+void startChime() {
+  chimeIndex = 0;
+  chimeInGap = false;
+  chimeNoteAt = millis();
+  ledcWriteTone(BUZZER_CHANNEL, CHIME[0].freq);
+  ledcWrite(BUZZER_CHANNEL, BUZZER_VOLUME);
+}
+void stopChime() {
+  chimeIndex = -1;
+  ledcWriteTone(BUZZER_CHANNEL, 0);
+  ledcWrite(BUZZER_CHANNEL, 0);
+}
+void updateChime() {
+  if (chimeIndex < 0) return;
+  unsigned long now = millis();
+  if (chimeIndex == CHIME_LEN - 1 && !chimeInGap) {   // fade the final note out smoothly
+    float left = 1.0f - (float)(now - chimeNoteAt) / CHIME[chimeIndex].ms;
+    if (left < 0) left = 0;
+    ledcWrite(BUZZER_CHANNEL, (int)(BUZZER_VOLUME * left * left) + 4);
+  }
+  if (!chimeInGap && now - chimeNoteAt >= (unsigned long)CHIME[chimeIndex].ms) {
+    ledcWrite(BUZZER_CHANNEL, 0);            // short silence between notes
+    chimeInGap = true;
+    chimeNoteAt = now;
+  } else if (chimeInGap && now - chimeNoteAt >= (unsigned long)NOTE_GAP_MS) {
+    chimeIndex++;
+    if (chimeIndex >= CHIME_LEN) { stopChime(); return; }
+    chimeInGap = false;
+    chimeNoteAt = now;
+    ledcWriteTone(BUZZER_CHANNEL, CHIME[chimeIndex].freq);
+    ledcWrite(BUZZER_CHANNEL, BUZZER_VOLUME);
+  }
+}
 
 void setStrip(uint8_t r, uint8_t g, uint8_t b) {
   strip.fill(strip.Color(r, g, b));
@@ -50,6 +100,10 @@ bool tare() {
 
 void setup() {
   Serial.begin(115200);
+
+  ledcSetup(BUZZER_CHANNEL, 2000, 10);
+  ledcAttachPin(BUZZER_PIN, BUZZER_CHANNEL);
+  stopChime();
 
   strip.begin();
   strip.setBrightness(BRIGHTNESS);
@@ -72,6 +126,7 @@ void handleSerial() {
         coinDetected = false;
         armed = false;
         setStrip(0, 0, 0);
+        stopChime();
         Serial.println("READY");
       } else if (line == "PING") {
         Serial.println("FW,2");   // firmware version 2 (supports ARM)
@@ -96,6 +151,7 @@ void handleSerial() {
 
 void loop() {
   handleSerial();
+  updateChime();
 
   if (armed && !coinDetected && scale.is_ready()) {
     long reading = scale.read_average(3);
@@ -119,6 +175,7 @@ void loop() {
       coinDetected = true;
       armed = false;
       setStrip(0, 0, 255);   // blue until RESET
+      startChime();
       Serial.println("COIN");
     }
   }
