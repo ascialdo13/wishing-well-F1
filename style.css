@@ -77,3 +77,4 @@ body.zoomed .stage .wish, body.wished .stage .wish { opacity: 0; pointer-events:
 }
 .ghost:hover { background: rgba(255,255,255,.12); }
 [hidden] { display: none !important; }
+.debug { position: absolute; left: 1.5vw; bottom: 1.5vh; font-size: .9rem; opacity: .5; letter-spacing: .05em; pointer-events: none; }

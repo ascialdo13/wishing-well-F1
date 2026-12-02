@@ -8,6 +8,7 @@ const wishBtn = document.getElementById('wishBtn');
 const newWishBtn = document.getElementById('newWish');
 const connectBtn = document.getElementById('connect');
 const statusEl = document.getElementById('status');
+const debugEl = document.getElementById('debug');
 
 let armed = false;     // true between "Make A Wish" and the coin drop
 let writer = null;     // serial writer (null when no hardware connected)
@@ -34,14 +35,26 @@ addEventListener('resize', () => { if (document.body.classList.contains('zoomed'
 let timers = [];
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
+function clearWishVisuals() {
+  timers.forEach(clearTimeout); timers = [];
+  orb = null; sparks = [];
+  fadeConstellation();
+  newWishBtn.hidden = true;
+  document.body.classList.remove('wished');
+}
 function startWish() {
+  clearWishVisuals();                // always start from a clean state
   armed = true;
   statusEl.textContent = 'Close your eyes...';
   zoomToWell();
   send('ARM');                       // firmware tares and starts listening
+  if (writer) later(() => { if (armed && !gotArmed) statusEl.textContent = 'The well did not answer. Check the connection / firmware'; }, 3000);
+  gotArmed = false;
   if (!writer) later(() => { if (armed) statusEl.textContent = 'Drop your coin into the well'; }, 1500);
 }
+let gotArmed = false;
 function onArmed() {
+  gotArmed = true;
   if (armed) statusEl.textContent = 'Drop your coin into the well';
 }
 function onCoin() {
@@ -59,17 +72,14 @@ function onWishComplete() {
 }
 function onReady() {
   armed = false;
-  timers.forEach(clearTimeout); timers = [];
-  orb = null; sparks = [];
-  fadeConstellation();
-  newWishBtn.hidden = true;
-  document.body.classList.remove('wished');
+  debugEl.textContent = '';
+  clearWishVisuals();
   statusEl.textContent = 'Make a wish when you are ready';
   zoomOut();
 }
 wishBtn.disabled = false;
 wishBtn.addEventListener('click', startWish);
-newWishBtn.addEventListener('click', () => { if (writer) send('RESET'); else onReady(); });
+newWishBtn.addEventListener('click', () => { send('RESET'); onReady(); });  // don't wait for the reply
 statusEl.textContent = 'Make a wish when you are ready';
 // Handy for testing without hardware: press "c" to simulate a coin drop.
 addEventListener('keydown', e => { if (e.key === 'c') onCoin(); });
@@ -87,6 +97,9 @@ async function connect() {
   writer = encoder.writable.getWriter();
   connectBtn.hidden = true;
   readLoop(port);
+  send('PING');
+  debugEl.textContent = 'connected, checking firmware...';
+  setTimeout(() => { if (!fwOk) debugEl.textContent = 'connected, but no reply: upload the new firmware (close this page first)'; }, 2000);
 }
 async function readLoop(port) {
   const decoder = new TextDecoderStream();
@@ -104,10 +117,23 @@ async function readLoop(port) {
     }
   }
 }
+let fwOk = false;
 function handleMessage(msg) {
+  if (msg === 'FW,2') { fwOk = true; debugEl.textContent = 'firmware OK'; return; }
+  if (!msg.startsWith('W,')) debugEl.textContent = `well says: ${msg}`;
+  if (msg.startsWith('W,')) {
+    const [, d, th] = msg.split(',');
+    debugEl.textContent = `signal ${d} / needs ±${th}`;
+    return;
+  }
+  if (msg === 'ERR,HX711') {
+    gotArmed = true;
+    statusEl.textContent = 'The scale is not responding. Check the HX711 wiring';
+    return;
+  }
   if (msg === 'COIN') onCoin();
   else if (msg === 'ARMED') onArmed();
-  else if (msg === 'READY') { if (!armed || document.body.classList.contains('wished')) onReady(); }
+  // 'READY' needs no action: the page resets itself when the button is clicked
 }
 connectBtn.addEventListener('click', connect);
 
