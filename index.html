@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wishing Well</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="viewport">
+    <!-- Everything inside .stage zooms together; the well is the zoom target. -->
+    <div class="stage" id="stage">
+      <svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#141a5c"/>
+            <stop offset="0.55" stop-color="#4a5bb8"/>
+            <stop offset="1" stop-color="#aab0ec"/>
+          </linearGradient>
+          <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#6f7fd6"/>
+            <stop offset="0.35" stop-color="#3a4aa6"/>
+            <stop offset="1" stop-color="#171d68"/>
+          </linearGradient>
+          <radialGradient id="moonGlow">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.85"/>
+            <stop offset="0.25" stop-color="#d9defc" stop-opacity="0.45"/>
+            <stop offset="1" stop-color="#9aa6f0" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="moonFace" cx="0.4" cy="0.4">
+            <stop offset="0" stop-color="#ffffff"/>
+            <stop offset="1" stop-color="#e3e6fb"/>
+          </radialGradient>
+          <linearGradient id="trees" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#0b0f40"/>
+            <stop offset="1" stop-color="#2b3485"/>
+          </linearGradient>
+          <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c9ccf5" stop-opacity="0"/>
+            <stop offset="0.5" stop-color="#c9ccf5" stop-opacity="0.45"/>
+            <stop offset="1" stop-color="#c9ccf5" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="petal" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#b9a5f5"/>
+            <stop offset="0.6" stop-color="#f4b7e6"/>
+            <stop offset="1" stop-color="#fff0fa"/>
+          </linearGradient>
+          <radialGradient id="orb" cx="0.35" cy="0.3">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.9"/>
+            <stop offset="0.4" stop-color="#9fb6ff" stop-opacity="0.45"/>
+            <stop offset="1" stop-color="#4b5bd0" stop-opacity="0.35"/>
+          </radialGradient>
+          <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#8f98d8"/>
+            <stop offset="1" stop-color="#363f8f"/>
+          </linearGradient>
+          <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#6a58b8"/>
+            <stop offset="1" stop-color="#2d2a7a"/>
+          </linearGradient>
+          <radialGradient id="wellWater" cx="0.5" cy="0.5">
+            <stop offset="0" stop-color="#bfe0ff"/>
+            <stop offset="1" stop-color="#4f7be8"/>
+          </radialGradient>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="6"/>
+          </filter>
+          <filter id="soft"><feGaussianBlur stdDeviation="2"/></filter>
+
+          <g id="lotus">
+            <g fill="url(#petal)" stroke="#fff" stroke-opacity="0.35" stroke-width="1">
+              <path d="M0,0 C-16,-8 -22,-30 -8,-44 C0,-30 4,-14 0,0Z" transform="rotate(-70)"/>
+              <path d="M0,0 C16,-8 22,-30 8,-44 C0,-30 -4,-14 0,0Z" transform="rotate(70)"/>
+              <path d="M0,0 C-16,-8 -20,-34 -4,-50 C4,-34 6,-14 0,0Z" transform="rotate(-38)"/>
+              <path d="M0,0 C16,-8 20,-34 4,-50 C-4,-34 -6,-14 0,0Z" transform="rotate(38)"/>
+              <path d="M0,0 C-14,-10 -14,-36 0,-56 C14,-36 14,-10 0,0Z"/>
+            </g>
+            <circle cx="0" cy="-10" r="5" fill="#ffe9a8"/>
+          </g>
+          <g id="pad">
+            <ellipse cx="0" cy="0" rx="46" ry="12" fill="#2f7f94" opacity="0.8"/>
+            <ellipse cx="0" cy="-1" rx="40" ry="9" fill="#4fb0b8" opacity="0.5"/>
+            <path d="M0,0 L40,-3" stroke="#0c2a55" stroke-width="2" opacity="0.5"/>
+          </g>
+        </defs>
+
+        <!-- Sky + moon -->
+        <rect width="1600" height="480" fill="url(#sky)"/>
+        <circle cx="800" cy="190" r="260" fill="url(#moonGlow)"/>
+        <circle cx="800" cy="190" r="72" fill="url(#moonFace)"/>
+        <g fill="#c8cdf0" opacity="0.5">
+          <circle cx="778" cy="170" r="12"/><circle cx="822" cy="212" r="9"/><circle cx="805" cy="150" r="6"/>
+        </g>
+
+        <!-- Distant tree line + mist -->
+        <g fill="#33408f" opacity="0.8">
+          <ellipse cx="500" cy="450" rx="130" ry="46"/><ellipse cx="640" cy="462" rx="110" ry="30"/>
+          <ellipse cx="980" cy="462" rx="120" ry="32"/><ellipse cx="1110" cy="448" rx="140" ry="48"/>
+        </g>
+        <rect y="405" width="1600" height="90" fill="url(#mist)"/>
+
+        <!-- Water -->
+        <rect y="470" width="1600" height="430" fill="url(#water)"/>
+
+        <!-- Moon reflection -->
+        <g fill="#fff" class="reflection">
+          <ellipse cx="800" cy="490" rx="46" ry="5" opacity="0.85"/>
+          <ellipse cx="800" cy="515" rx="60" ry="6" opacity="0.7"/>
+          <ellipse cx="800" cy="545" rx="74" ry="7" opacity="0.55"/>
+          <ellipse cx="800" cy="580" rx="88" ry="8" opacity="0.42"/>
+          <ellipse cx="800" cy="620" rx="100" ry="9" opacity="0.3"/>
+          <ellipse cx="800" cy="665" rx="112" ry="10" opacity="0.2"/>
+          <ellipse cx="800" cy="715" rx="124" ry="11" opacity="0.12"/>
+        </g>
+
+        <!-- Left & right tree masses framing the pond -->
+        <path d="M0,0 L560,0 C500,70 450,120 410,190 C370,260 320,310 260,360 C190,415 100,440 0,500Z" fill="url(#trees)"/>
+        <path d="M1600,0 L1040,0 C1100,70 1150,120 1190,190 C1230,260 1290,310 1350,350 C1420,400 1510,430 1600,480Z" fill="url(#trees)"/>
+        <g stroke="#3a4496" stroke-width="3" fill="none" opacity="0.7" stroke-linecap="round">
+          <path d="M470,40 C450,120 480,190 455,270"/><path d="M360,60 C340,150 372,210 350,300"/>
+          <path d="M1130,40 C1150,120 1120,190 1145,270"/><path d="M1240,60 C1260,150 1228,210 1250,300"/>
+        </g>
+
+        <!-- Banks -->
+        <path d="M0,500 C120,520 220,545 300,590 C230,620 120,630 0,640Z" fill="#12175a"/>
+        <path d="M1600,480 C1500,500 1420,520 1380,560 L1600,600Z" fill="#12175a"/>
+
+        <!-- Lily pads -->
+        <g class="pads">
+          <use href="#pad" x="470" y="760"/><use href="#pad" x="640" y="820" transform="translate(0 0)"/>
+          <use href="#pad" x="900" y="790"/><use href="#pad" x="1030" y="850"/>
+          <use href="#pad" x="330" y="700"/><use href="#pad" x="1400" y="760"/>
+        </g>
+
+        <!-- The wishing well (zoom target at 1180,600) -->
+        <g id="well">
+          <ellipse cx="1180" cy="690" rx="190" ry="34" fill="#0c1050" opacity="0.7"/>
+          <ellipse cx="1180" cy="676" rx="170" ry="30" fill="url(#stone)"/>
+          <ellipse cx="1180" cy="668" rx="160" ry="24" fill="#4a55ad"/>
+          <!-- well body -->
+          <path d="M1100,610 L1100,655 C1100,672 1260,672 1260,655 L1260,610Z" fill="url(#stone)"/>
+          <g stroke="#2a3380" stroke-width="2" opacity="0.7" fill="none">
+            <path d="M1100,625 C1120,640 1240,640 1260,625"/><path d="M1100,640 C1120,655 1240,655 1260,640"/>
+            <path d="M1130,612 L1130,660 M1165,618 L1165,666 M1200,618 L1200,666 M1235,612 L1235,660"/>
+          </g>
+          <ellipse cx="1180" cy="610" rx="80" ry="18" fill="#a9b2ea"/>
+          <ellipse id="wellWaterEl" cx="1180" cy="610" rx="64" ry="13" fill="url(#wellWater)"/>
+          <ellipse cx="1180" cy="610" rx="64" ry="13" fill="#7fb2ff" opacity="0.55" filter="url(#soft)" class="wellglow"/>
+          <!-- posts -->
+          <rect x="1104" y="520" width="12" height="94" rx="3" fill="#5b4aa6"/>
+          <rect x="1244" y="520" width="12" height="94" rx="3" fill="#5b4aa6"/>
+          <!-- roof -->
+          <path d="M1070,528 L1180,462 L1290,528 C1250,516 1110,516 1070,528Z" fill="url(#roof)"/>
+          <path d="M1070,528 C1110,516 1250,516 1290,528" stroke="#b6a6ff" stroke-width="2" fill="none" opacity="0.7"/>
+          <!-- rope + bucket -->
+          <line x1="1180" y1="520" x2="1180" y2="568" stroke="#c9b27c" stroke-width="2"/>
+          <path d="M1166,568 L1194,568 L1190,588 L1170,588Z" fill="#7a63c8"/>
+          <circle cx="1180" cy="498" r="5" fill="#ffe9a8"/>
+          <circle cx="1180" cy="498" r="16" fill="#ffe9a8" opacity="0.35" filter="url(#glow)"/>
+        </g>
+
+        <!-- Glass orbs (bottom-left) -->
+        <g>
+          <circle cx="120" cy="820" r="38" fill="url(#orb)" stroke="#cdd8ff" stroke-opacity="0.4"/>
+          <circle cx="205" cy="850" r="26" fill="url(#orb)" stroke="#cdd8ff" stroke-opacity="0.4"/>
+          <circle cx="70" cy="880" r="30" fill="url(#orb)" stroke="#cdd8ff" stroke-opacity="0.4"/>
+        </g>
+
+        <!-- Lotus flowers (glow + flower) -->
+        <g class="lotuses">
+          <g transform="translate(340 840) scale(1.7)"><use href="#lotus" filter="url(#glow)" opacity="0.7"/><use href="#lotus"/></g>
+          <g transform="translate(580 735) scale(1.0)"><use href="#lotus" filter="url(#glow)" opacity="0.7"/><use href="#lotus"/></g>
+          <g transform="translate(980 760) scale(1.3)"><use href="#lotus" filter="url(#glow)" opacity="0.7"/><use href="#lotus"/></g>
+          <g transform="translate(1320 830) scale(1.9)"><use href="#lotus" filter="url(#glow)" opacity="0.7"/><use href="#lotus"/></g>
+          <g transform="translate(150 700) scale(1.1)"><use href="#lotus" filter="url(#glow)" opacity="0.7"/><use href="#lotus"/></g>
+        </g>
+
+        <!-- Reeds -->
+        <g stroke="#1a2273" stroke-width="3" fill="none" stroke-linecap="round">
+          <path d="M20,900 C30,800 10,740 40,680"/><path d="M50,900 C70,810 60,760 90,720"/>
+          <path d="M1580,900 C1570,810 1590,750 1560,690"/><path d="M1545,900 C1530,820 1540,770 1510,730"/>
+        </g>
+      </svg>
+
+      <canvas id="fx"></canvas>
+
+      <button id="wishBtn" class="wish" disabled>Make A Wish</button>
+    </div>
+
+    <header class="hud">
+      <h1>Wishing Well</h1>
+      <p id="status">Connect the well to begin</p>
+    </header>
+    <button id="connect" class="ghost">Connect Well</button>
+    <button id="newWish" class="wish fixed" hidden>Make A New Wish</button>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

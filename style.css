@@ -1,0 +1,79 @@
+:root {
+  --w: max(100vw, 177.78vh);   /* stage is 16:9 and always covers the viewport */
+  --h: max(100vh, 56.25vw);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0b0f40; overflow: hidden; }
+body { font-family: 'Cormorant Garamond', Georgia, serif; color: #eef0ff; }
+
+.viewport { position: fixed; inset: 0; overflow: hidden; }
+
+.stage {
+  position: absolute;
+  width: var(--w);
+  height: var(--h);
+  left: calc((100vw - var(--w)) / 2);
+  top: calc((100vh - var(--h)) / 2);
+  transform-origin: 0 0;
+  transition: transform 2.8s cubic-bezier(.65, 0, .25, 1);
+  will-change: transform;
+}
+.scene, #fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+#fx { pointer-events: none; }
+
+/* Gentle shimmer on the moon's reflection */
+.reflection ellipse {
+  transform-box: fill-box; transform-origin: center;
+  animation: shimmer 4s ease-in-out infinite;
+}
+.reflection ellipse:nth-child(even) { animation-delay: -2s; }
+@keyframes shimmer {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(1.18); }
+}
+.wellglow { animation: pulse 3.5s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.2; } }
+.lotuses > g { animation: bob 6s ease-in-out infinite; }
+.lotuses > g:nth-child(even) { animation-delay: -3s; }
+@keyframes bob { 50% { translate: 0 4px; } }
+
+/* HUD */
+.hud {
+  position: absolute; top: 4vh; left: 0; right: 0; text-align: center;
+  pointer-events: none; transition: opacity 1.2s;
+}
+.hud h1 {
+  margin: 0; font-weight: 500; font-style: italic;
+  font-size: clamp(2.2rem, 5vw, 4.2rem); letter-spacing: .06em;
+  text-shadow: 0 0 24px #aab6ff, 0 0 60px #7f8cf0;
+}
+.hud p { margin: .3em 0 0; font-size: clamp(1rem, 1.6vw, 1.4rem); opacity: .85; letter-spacing: .08em; }
+body.zoomed .hud h1 { opacity: 0; }
+
+/* Buttons */
+.wish {
+  font: inherit; font-size: clamp(1rem, 1.4vw, 1.4rem); letter-spacing: .12em;
+  padding: .7em 1.8em; border-radius: 999px; cursor: pointer; color: #fff;
+  background: rgba(120, 130, 235, .35);
+  border: 1px solid rgba(220, 225, 255, .7);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 0 22px rgba(160, 175, 255, .7), inset 0 0 14px rgba(255,255,255,.25);
+  transition: transform .3s, box-shadow .3s, opacity 1s;
+}
+.wish:hover:not(:disabled) { transform: translate(-50%, 0) scale(1.06); box-shadow: 0 0 36px rgba(190, 200, 255, .95); }
+.wish:disabled { opacity: .45; cursor: default; }
+.stage .wish {
+  position: absolute; left: 73.75%; top: 82%;
+  transform: translate(-50%, 0);
+  font-size: calc(var(--w) * .0125);
+}
+.wish.fixed { position: absolute; left: 50%; bottom: 8vh; transform: translate(-50%, 0); }
+body.zoomed .stage .wish, body.wished .stage .wish { opacity: 0; pointer-events: none; }
+
+.ghost {
+  position: absolute; top: 2vh; right: 2vw; font: inherit; letter-spacing: .1em;
+  background: transparent; color: #dfe4ff; border: 1px solid rgba(220,225,255,.45);
+  border-radius: 999px; padding: .35em 1em; cursor: pointer;
+}
+.ghost:hover { background: rgba(255,255,255,.12); }
+[hidden] { display: none !important; }
