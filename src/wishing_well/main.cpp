@@ -6,6 +6,7 @@
 // Serial protocol (115200 baud, newline-terminated), used by the webpage via Web Serial:
 //   page  -> ESP32: "ARM"    (re-tare, start listening for a coin)
 //   page  -> ESP32: "RESET"  (LED off, stop listening)
+//   page  -> ESP32: "HB"     (heartbeat every 2s while page is open)
 //   ESP32 -> page : "READY" (idle), "ARMED" (listening), "COIN" (coin detected),
 //                   "W,<delta>,<threshold>" (live reading while armed)
 #include <Arduino.h>
@@ -46,10 +47,16 @@ bool chimeInGap = false;
 Adafruit_NeoPixel strip(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
 HX711 scale;
 
+const unsigned long LED_TIMEOUT_MS  = 30000; // auto-off after 30s if no new wish
+const unsigned long HOST_TIMEOUT_MS = 5000;  // auto-off ~5s after the webpage closes
+
 long baseline = 0;
 bool coinDetected = false;
 bool armed = false;
+bool hostSeen = false;
 unsigned long armedAt = 0;
+unsigned long coinAt = 0;
+unsigned long lastHostAt = 0;
 int hits = 0;
 
 void startChime() {
@@ -122,12 +129,18 @@ void handleSerial() {
     char c = Serial.read();
     if (c == '\n') {
       line.trim();
+      if (line.length() > 0) {
+        lastHostAt = millis();
+        hostSeen = true;
+      }
       if (line == "RESET") {
         coinDetected = false;
         armed = false;
         setStrip(0, 0, 0);
         stopChime();
         Serial.println("READY");
+      } else if (line == "HB") {
+        // heartbeat: lastHostAt already updated above
       } else if (line == "PING") {
         Serial.println("FW,2");   // firmware version 2 (supports ARM)
       } else if (line == "ARM") {
@@ -153,6 +166,23 @@ void loop() {
   handleSerial();
   updateChime();
 
+  unsigned long now = millis();
+  // Auto-off if the webpage closed (no heartbeat for HOST_TIMEOUT_MS)
+  if (hostSeen && (coinDetected || armed) && now - lastHostAt >= HOST_TIMEOUT_MS) {
+    coinDetected = false;
+    armed = false;
+    hostSeen = false;
+    setStrip(0, 0, 0);
+    stopChime();
+  }
+  // Auto-off after 30s if the user hasn't clicked "Make A New Wish"
+  if (coinDetected && now - coinAt >= LED_TIMEOUT_MS) {
+    coinDetected = false;
+    setStrip(0, 0, 0);
+    stopChime();
+    Serial.println("READY");
+  }
+
   if (armed && !coinDetected && scale.is_ready()) {
     long reading = scale.read_average(3);
     bool settling = millis() - armedAt < SETTLE_MS;
@@ -173,8 +203,9 @@ void loop() {
     }
     if (hits >= CONFIRM_READS) {
       coinDetected = true;
+      coinAt = millis();
       armed = false;
-      setStrip(0, 0, 255);   // blue until RESET
+      setStrip(0, 0, 255);   // blue until RESET, 30s timeout, or page close
       startChime();
       Serial.println("COIN");
     }
